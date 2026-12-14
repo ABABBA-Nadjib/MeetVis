@@ -13,7 +13,11 @@ export function useWorkspace(token: string) {
   useEffect(() => {
     let closed = false, retry = 0, timer: ReturnType<typeof setTimeout>;
     const connect = () => {
-      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?token=${encodeURIComponent(token)}`);
+      // In production the API server is hosted separately from the Vercel frontend.
+      // Locally, Vite proxies /ws to the Express server on port 3001.
+      const configuredWsOrigin = import.meta.env.VITE_WS_URL?.replace(/\/+$/, "");
+      const wsOrigin = configuredWsOrigin || `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
+      const ws = new WebSocket(`${wsOrigin}/ws?token=${encodeURIComponent(token)}`);
       sock.current = ws;
       ws.onopen = () => { retry = 0; setStatus("live"); };
       ws.onmessage = (e) => {
