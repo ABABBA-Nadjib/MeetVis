@@ -1,3 +1,5 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import "dotenv/config";
 import crypto from "node:crypto";
 import http from "node:http";
@@ -41,6 +43,8 @@ async function makeToken(id, name, role) {
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
 const app = express();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, "../../client/dist");
 app.use(helmet());
 if (process.env.TRUST_PROXY) app.set("trust proxy", 1);
 app.use(cors({ origin: (process.env.CLIENT_ORIGIN || "http://localhost:5173").split(","), credentials: true }));
@@ -196,8 +200,33 @@ app.delete("/api/my/meetings/:id", needUser, wrap(async (req, res) => {
   rooms.deleteRoom(req.params.id).catch(() => {}); // disconnect anyone still inside
   res.json({ ok: true });
 }));
+// Serve the React frontend
+app.use(express.static(clientDist));
 
-app.use((err, _q, res, _n) => { console.error(err); res.status(500).json({ error: "Internal server error." }); });
+
+
+ // Serve the React frontend
+app.use(express.static(clientDist));
+
+// React SPA fallback
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return next();
+  }
+
+  if (req.path.startsWith("/api/")) {
+    return next();
+  }
+
+  res.sendFile(path.join(clientDist, "index.html"), (err) => {
+    if (err) next(err);
+  });
+});
+
+app.use((err, _q, res, _n) => {
+  console.error(err);
+  res.status(500).json({ error: "Internal server error." });
+});
 
 // ---- Real-time workspace sync (WebSocket). Auth = the LiveKit join token issued by this server. ----
 const server = http.createServer(app);
