@@ -108,10 +108,18 @@ export default function Workspace({ token, isHost }: { token: string; isHost: bo
         <span className="spacer" />
         {isHost && state && <div className="switch-row compact"><span>{t("Let participants edit")}</span><button type="button" role="switch" aria-checked={state.mode === "everyone"} className={"switch" + (state.mode === "everyone" ? " on" : "")} onClick={toggleMode}><i /></button></div>}
         {canEdit && <label className="btn primary"><Icon name="upload" size={16} />{busy ? t("Reading…") : t("Upload CSV / XLSX / JSON")}<input type="file" hidden accept=".csv,.xlsx,.json" onChange={onFile} disabled={busy} /></label>}
-        {canEdit && ds && <button onClick={() => {
-  send({ type: "clear_dataset" });
-  setLocal((s) => s && { ...s, dataset: null, config: defaultConfig() });
-}}
+       {canEdit && ds && (
+  <button
+    type="button"
+    className="btn"
+    onClick={() => {
+      send({ type: "clear_dataset" });
+      setLocal((s) => s && { ...s, dataset: null, config: defaultConfig() });
+    }}
+  >
+    {t("Clear dataset")}
+  </button>
+)}
       </div>
       {err && <div className="banner" role="alert" onClick={() => setErr("")}>{t(err)}</div>}
       {!state && <p className="muted">{t("Connecting to the workspace…")}</p>}
